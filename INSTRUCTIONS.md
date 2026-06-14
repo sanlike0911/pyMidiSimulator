@@ -6,10 +6,10 @@
 
 キーボード操作で **MIDI コントローラ役（送信主体）** を演じ、Unity 側 `CkdGameController`（受信側）に対して新 MIDI 仕様の Control Change を送受信する Python シミュレータです。実機 MIDI コントローラやゲームパッドが無くても、スティック / スライダー / ボタン / State / Mode / Error / Preset の送信、コマンド受信＋ACK、イベント送信＋応答待ちを検証できます。
 
-- 対象 MIDI 仕様: `docs/specs/midi-mapping.md`（ゲーム＝Unity 側の視点で IN/OUT を記述）
-- 設計書: `docs/superpowers/specs/2026-06-12-cc-remap-slider-and-12-buttons-design.md`（CC 再配置・Slider 専用帯・ボタン 12 個。基盤は `2026-06-10-cc-band-and-opcode-redesign-design.md` / `2026-06-09-controller-sim-new-midi-spec-design.md`）
+- 対象 MIDI 仕様: `docs/vendor/spec/01-wire-protocol.md`（ゲーム＝Unity 側の視点で IN/OUT を記述する wire 仕様の正典）
+- 設計書: `docs/superpowers/specs/2026-06-14-spec-v0.1.2-calibrate-timeout-design.md`（opcode3 Calibrate 化・STATUS TIMEOUT 追加・正典の vendor 移行。基盤は `2026-06-12-cc-remap-slider-and-12-buttons-design.md` / `2026-06-10-cc-band-and-opcode-redesign-design.md`）
 
-> **仕様書の同期運用:** `docs/specs/midi-mapping.md` は**別プロジェクト（Unity / コントローラ側）で更新され、本リポジトリへそのままコピーされる外部正典**。本ファイルには pyMidiSimulator 固有の注記を書き込まない（上書きで消えるため）。仕様書を更新したら `pytest` を実行すること — `tests/test_spec_sync.py` が仕様書の CC 早見表・コード値（STATUS / opcode）・規約値（しきい値 / seq ビット / タイムアウト）をパースして実装定数（`cc_map` / `messaging`）と照合し、実装の追従漏れを検出する。
+> **仕様書の同期運用:** `docs/vendor/spec/*` は**別リポジトリ（`kuuhug-controller-spec`）で更新され、本リポジトリへ読み取り専用でミラーされる外部正典**（`01-wire-protocol.md` が wire 仕様の正典。`02`/`03` は受信側バインディング向け）。ミラーは直接編集せず（README に「DO NOT EDIT」）、上流→タグ→再同期で更新する。仕様を更新したら `pytest` を実行すること — `tests/test_spec_sync.py` が `01-wire-protocol.md` の CC 早見表・コード値（STATUS / opcode）・規約値（しきい値 / seq ビット / タイムアウト）をパースして実装定数（`cc_map` / `messaging`）と照合し、実装の追従漏れを検出する。
 
 > **重要な視点:** 仕様書は Unity（受信側）の視点で「IN / OUT」を定義しています。本シミュレータはコントローラ役なので**送受信が反転**します（仕様の「IN」= 本アプリの送信、「OUT」= 本アプリの受信）。
 
@@ -24,7 +24,7 @@
 - **`messaging.py`** - コマンド/イベント I/F のプロトコル層（フレーミング・ACK・seqEcho・イベント保留・タイムアウト）。opcode の中身は知らず、注入された `validate_command` / `execute_command`（controller_state）へ「検証 → ACK → 実行」の順で委譲する。
 - **`midi_io.py`** - python-rtmidi のラッパー（ポート列挙・7bit/14bit CC 送信・受信ディスパッチ）。
 - **`keyboard_map.py`** - pygame キー → セマンティックアクションのマッピングとヘルプテキスト。
-- **`tests/`** - pytest（`cc_map` / `messaging` / `controller_state` / `auto_sequencer` の純粋ロジックを網羅）。`test_spec_sync.py` は仕様書 `docs/specs/midi-mapping.md` と実装定数の同期を検証する。
+- **`tests/`** - pytest（`cc_map` / `messaging` / `controller_state` / `auto_sequencer` の純粋ロジックを網羅）。`test_spec_sync.py` は仕様書 `docs/vendor/spec/01-wire-protocol.md` と実装定数の同期を検証する。
 - **`setup.py`** - 依存確認・インストール・起動を行う補助スクリプト。
 
 ### 送受信 CC（コントローラ役視点）
@@ -55,7 +55,8 @@
 
 仕様書セクション5に準拠（seq=bit6、ACK、タイムアウト、応答待ちステートマシン）：
 - 受信コマンド: `CMD_ARG1/ARG2` をバッファ → `CMD_OP` 到着で commit →「**検証 → ACK（seqEcho 付）→ 実行**」の順で処理（仕様の「Reset/SetMode は ACK 送信後に実行」を全 opcode で構造的に保証）→ arg 消費。
-- opcode（共通番号空間・全 6 種）: Ping(0)=OK ／ Reset(1)=全状態初期化＋再初期通知 ／ SetMode(2)=ARG1∈{0,110,127} を検証し変化時 CC#115 通知（**一方向遷移**: 非通常モードからは REJECTED）／ SetZero(3)=受領のみ ／ SetPreset(4)=変化時のみ Preset 更新＋CC#117 通知（ARG2 未使用）／ SetValve(5)=ARG1∈{0=open,1=close} を検証。未知 opcode=UNKNOWN_OP。未使用 ARG は検証しない。
+- opcode（共通番号空間・全 6 種）: Ping(0)=OK ／ Reset(1)=全状態初期化＋再初期通知 ／ SetMode(2)=ARG1∈{0,110,127} を検証し変化時 CC#115 通知（**一方向遷移**: 非通常モードからは REJECTED）／ Calibrate(3)=ARG1 全域有効・本シミュレータは即時完了扱いで OK（応答保留・TIMEOUT 送出はしない）／ SetPreset(4)=変化時のみ Preset 更新＋CC#117 通知（ARG2 未使用）／ SetValve(5)=ARG1∈{0=open,1=close} を検証。未知 opcode=UNKNOWN_OP。未使用 ARG は検証しない。
+- STATUS（0–4）: OK(0) / UNKNOWN_OP(1) / INVALID_ARG(2) / REJECTED(3) / TIMEOUT(4・ロングランニングコマンド用。本シミュレータは即時完了のため自発しない)。0 のみ成功・1 以上は NG。
 - イベント送信: 確定イベントは **Ping(0) のみ**（方向 G⇄C。ARG 未使用のため `EVT_ARG` を省略し `EVT_OP` のみ送信）→ `EVTRSP_STATUS` 受信で解決、seq 不一致/保留なしは破棄、30 Tick でタイムアウト・再送可。
 - 受信は常時処理（応答待ち中もコマンド受信→即 ACK）。クロスしてもデッドロックしない。
 
@@ -139,7 +140,7 @@ pytest
 | `M` | 自動デバッグ入力モード ON/OFF（全要素を巡回送信） |
 | `/` | ヘルプ再表示 ／ `ESC` 終了 |
 
-> コマンド（Ping/Reset/SetMode/SetZero/SetPreset/SetValve）は Unity から受信し自動で ACK する（キー操作不要）。Mode（CC115）は SetMode コマンド起点・初期通知に加え、`B` キーの手動巡回でも送信できる（コントローラ自身のモード遷移の模擬。非通常モードへ巡回中は SetMode が一方向遷移の制約で REJECTED になる）。
+> コマンド（Ping/Reset/SetMode/Calibrate/SetPreset/SetValve）は Unity から受信し自動で ACK する（キー操作不要）。Mode（CC115）は SetMode コマンド起点・初期通知に加え、`B` キーの手動巡回でも送信できる（コントローラ自身のモード遷移の模擬。非通常モードへ巡回中は SetMode が一方向遷移の制約で REJECTED になる）。
 
 ## 依存関係
 
