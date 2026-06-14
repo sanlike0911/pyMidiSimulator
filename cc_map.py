@@ -56,7 +56,7 @@ STATUS_TIMEOUT = 4   # ロングランニングコマンドが時間内に未完
 OP_PING = 0        # G⇄C 双方向: 疎通確認
 OP_RESET = 1       # G→C: コントローラ再起動・初期化（ACK 送信後に実行）
 OP_SET_MODE = 2    # G→C: 動作モード切替（ACK 送信後に遷移・一方向）
-OP_CALIBRATE = 3   # G→C: センサのキャリブレーション（ARG1=0:無制限/1–127:タイムアウト秒・完了まで応答保留）
+OP_CALIBRATE = 3   # G→C: センサのキャリブレーション（仕様: ARG1=0:無制限/1–127:タイムアウト秒・完了まで応答保留。本Sim は実センサ無で即時完了扱い）
 OP_SET_PRESET = 4  # G→C: プリセット設定（arg1=preset / arg2 未使用）
 OP_SET_VALVE = 5   # G→C: バルブ開閉指示
 OPCODE_NAMES: dict[int, str] = {
