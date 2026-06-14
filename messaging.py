@@ -1,6 +1,6 @@
 """コマンド/イベント I/F ステートマシン（コントローラ役・プロトコル層）。
 
-仕様: docs/specs/midi-mapping.md セクション5。
+仕様: docs/vendor/spec/01-wire-protocol.md セクション5。
 - コマンド（Unity -> Sim）: フレーミング（ARG バッファ -> OP commit）して
   「検証 -> ACK -> 実行」の順で処理する（本シミュレータは受信者）。
   opcode 別の検証/実行は注入された validate_command / execute_command（controller_state）

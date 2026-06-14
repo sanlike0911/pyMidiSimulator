@@ -1,6 +1,6 @@
 """コントローラのアプリ状態（パラメータ現在値・コマンド実行）。
 
-仕様: docs/specs/midi-mapping.md セクション3（パラメータ）/ 5（コード値・共通規約）。
+仕様: docs/vendor/spec/01-wire-protocol.md セクション3（パラメータ）/ 5（コード値・共通規約）。
 - パラメータ（State/Mode/Error/Preset）の現在値を一元管理し、接続直後の初期通知と
   「値の変化時のみ送信」（仕様 §3 の送信契機）を実装する。
 - コマンドの opcode 別処理を「検証（validate・ACK 前・状態不変）」と
@@ -123,7 +123,9 @@ class ControllerState:
 
         共通規約: 未使用 ARG は検証しない（現行確定 opcode の arg2 はすべて未使用）。
         """
-        if opcode in (cc_map.OP_PING, cc_map.OP_RESET, cc_map.OP_SET_ZERO):
+        # Calibrate(3) の ARG1（0=無制限 / 1–127=タイムアウト秒）は仕様上全域有効で
+        # INVALID_ARG を返さない。本シミュレータは即時完了扱いのため REJECTED も返さず常に OK。
+        if opcode in (cc_map.OP_PING, cc_map.OP_RESET, cc_map.OP_CALIBRATE):
             return cc_map.STATUS_OK
         if opcode == cc_map.OP_SET_MODE:
             if arg1 not in cc_map.MODE_VALUES:
@@ -145,8 +147,9 @@ class ControllerState:
             self._execute_reset()
         elif opcode == cc_map.OP_SET_MODE:
             self._execute_set_mode(arg1)
-        elif opcode == cc_map.OP_SET_ZERO:
-            self._on_log("[SetZero] 零点設定を受領しました")
+        elif opcode == cc_map.OP_CALIBRATE:
+            # 実センサが無いため即時完了扱い（応答保留・TIMEOUT 送出はしない）。
+            self._on_log("[Calibrate] キャリブレーションを受領しました（即時完了扱い）")
         elif opcode == cc_map.OP_SET_PRESET:
             self._execute_set_preset(arg1)
         elif opcode == cc_map.OP_SET_VALVE:

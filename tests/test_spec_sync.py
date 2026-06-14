@@ -1,7 +1,7 @@
-"""docs/specs/midi-mapping.md（外部正典のコピー）と実装定数の同期検証。
+"""docs/vendor/spec/01-wire-protocol.md（外部正典ミラー）と実装定数の同期検証。
 
-midi-mapping.md は別プロジェクト（Unity / コントローラ側）で更新され、本リポジトリへ
-そのままコピーされる。本テストは仕様書の機械可読な部分（CC 早見表・コード値・規約値）を
+wire 仕様は別リポジトリ（kuuhug-controller-spec）で更新され、本リポジトリへ読み取り専用で
+ミラーされる（docs/vendor/spec/*）。本テストは仕様書の機械可読な部分（CC 早見表・コード値・規約値）を
 パースして cc_map / messaging の定数と照合し、仕様更新への実装追従漏れを検出する。
 
 仕様書更新後に pytest を実行して落ちたテストが、実装側で直すべき箇所を指す。
@@ -18,7 +18,10 @@ import pytest
 import cc_map
 import messaging
 
-SPEC_PATH = Path(__file__).resolve().parent.parent / "docs" / "specs" / "midi-mapping.md"
+SPEC_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "docs" / "vendor" / "spec" / "01-wire-protocol.md"
+)
 
 # 早見表の用途欄ラベル -> (実装定数, 仕様上の方向)
 # 方向は仕様（ゲーム視点）の表記: IN = コントローラ→ゲーム = 本シミュレータの送信。
@@ -40,7 +43,7 @@ OPCODE_CONSTANTS: dict[str, int] = {
     "Ping": cc_map.OP_PING,
     "Reset": cc_map.OP_RESET,
     "SetMode": cc_map.OP_SET_MODE,
-    "SetZero": cc_map.OP_SET_ZERO,
+    "Calibrate": cc_map.OP_CALIBRATE,
     "SetPreset": cc_map.OP_SET_PRESET,
     "SetValve": cc_map.OP_SET_VALVE,
 }
@@ -181,7 +184,9 @@ class TestCodeValues:
 
     def test_status_codes(self, spec_text: str) -> None:
         pairs = re.findall(
-            r"^\|\s*(\d+)\s*\|\s*(OK|UNKNOWN_OP|INVALID_ARG|REJECTED)\s*\|", spec_text, re.M
+            r"^\|\s*(\d+)\s*\|\s*(OK|UNKNOWN_OP|INVALID_ARG|REJECTED|TIMEOUT)\s*\|",
+            spec_text,
+            re.M,
         )
         parsed = {name: int(value) for value, name in pairs}
         assert parsed == {
@@ -189,6 +194,7 @@ class TestCodeValues:
             "UNKNOWN_OP": cc_map.STATUS_UNKNOWN_OP,
             "INVALID_ARG": cc_map.STATUS_INVALID_ARG,
             "REJECTED": cc_map.STATUS_REJECTED,
+            "TIMEOUT": cc_map.STATUS_TIMEOUT,
         }, "STATUS コードが仕様と不一致（またはパース不能）"
 
     @pytest.mark.parametrize(("name", "constant"), list(OPCODE_CONSTANTS.items()))

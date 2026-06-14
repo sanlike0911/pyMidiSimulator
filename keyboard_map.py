@@ -76,6 +76,6 @@ def help_text() -> str:
         "  イベント  : G=Ping（送信→応答待ち）\n"
         "  自動入力  : M（自動デバッグ入力 ON/OFF・全要素を巡回送信）\n"
         "  その他    : /=ヘルプ再表示  ESC=終了\n"
-        "  ※ コマンド(Ping/Reset/SetMode/SetZero/SetPreset/SetValve)は\n"
+        "  ※ コマンド(Ping/Reset/SetMode/Calibrate/SetPreset/SetValve)は\n"
         "     Unity から受信し自動 ACK します"
     )
