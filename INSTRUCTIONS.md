@@ -138,7 +138,7 @@ pytest
 | `V`/`C` | State +1/−1（CC114・変化時のみ送信） |
 | `B` | Mode 巡回切替 0→110→127→0（CC115・デバッグ用） |
 | `G` | イベント送信 Ping（確定イベントは Ping のみ） |
-| `T` | ACK 応答タイミング巡回 即時→10→35 Tick→無応答（コマンド ACK のデバッグ注入） |
+| `T` | ACK 応答タイミング巡回 即時→160→320 Tick→無応答（コマンド ACK のデバッグ注入） |
 | `E` | ACK 強制 status 巡回 通常→UNKNOWN_OP(1)→INVALID_ARG(2)→REJECTED(3)→予約(63)（同上） |
 | `M` | 自動デバッグ入力モード ON/OFF（全要素を巡回送信） |
 | `/` | ヘルプ再表示 ／ `ESC` 終了 |
@@ -161,7 +161,7 @@ pytest
 - **14bit 範囲**: 0–16383（中央 8192）
 - **`AXIS_CENTER`**: 軸の中心点（既定 8192 = `cc_map.CENTER_14BIT`）
 - **`AUTO_STICK_STEP` / `AUTO_BUTTON_HOLD_TICKS` / `AUTO_CC_STEP`**: 自動デバッグ入力モードのスイープ速度・ボタン保持・スカラー刻み（既定 550 / 15 / 8）
-- **`ACK_DELAY_PRESETS` / `ACK_FORCED_STATUS_PRESETS`**: ACK 注入の巡回プリセット（既定 `(0, 10, 35, 無応答)` Tick / `(通常, UNKNOWN_OP, INVALID_ARG, REJECTED, 予約63)`）
+- **`ACK_DELAY_PRESETS` / `ACK_FORCED_STATUS_PRESETS`**: ACK 注入の巡回プリセット（既定 `(0, 160, 320, 無応答)` Tick / `(通常, UNKNOWN_OP, INVALID_ARG, REJECTED, 予約63)`）
 
 ## UI 機能
 

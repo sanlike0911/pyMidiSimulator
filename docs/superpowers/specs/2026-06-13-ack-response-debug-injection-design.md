@@ -58,8 +58,8 @@ ACK のタイミング・status・seqEcho はプロトコル層の責務であ�
 
 ### 3. UI: ランタイムキー巡回（自動デバッグ入力モード中も有効）
 
-- **`T`**: ACK タイミング巡回 — 即時(0) → 10 Tick（タイムアウト 30 以内の体感遅延）→
-  35 Tick（タイムアウト超＝遅延応答破棄の試験）→ 無応答 → 即時 …
+- **`T`**: ACK タイミング巡回 — 即時(0) → 160 Tick → 320 Tick（いずれもタイムアウト 30 超＝
+  遅延応答破棄の試験・長短2段）→ 無応答 → 即時 …
 - **`E`**: ACK 強制 status 巡回 — 通常（検証結果どおり）→ UNKNOWN_OP(1) → INVALID_ARG(2) →
   REJECTED(3) → 予約(63) → 通常 …
 - コマンド受信・ACK は自動デバッグ入力モード中も生きているため、`T`/`E` は自動モード中も
@@ -77,7 +77,7 @@ ACK のタイミング・status・seqEcho はプロトコル層の責務であ�
 - `CommandRecord` を拡張: `status: Optional[int]`（無応答時 `None`）・`dropped: bool`・
   `forced: bool`（既定値付き追加のため既存利用と互換）。
 - 巡回プリセットは UI 関心事として `midi_simulator.py` に置く:
-  `ACK_DELAY_PRESETS = (0, 10, 35, None)` / `ACK_FORCED_STATUS_PRESETS = (None, 1, 2, 3, 63)` /
+  `ACK_DELAY_PRESETS = (0, 160, 320, None)` / `ACK_FORCED_STATUS_PRESETS = (None, 1, 2, 3, 63)` /
   `RESERVED_STATUS_PROBE = 63`（仕様 STATUS 予約帯 4–63 の代表値）。
 - `cc_map.STATUS_NAMES`（ログ表示用の status 名称表）を追加。
 

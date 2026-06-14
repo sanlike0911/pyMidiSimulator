@@ -35,9 +35,9 @@ AUTO_BUTTON_HOLD_TICKS = 15  # 各ボタンの ON 保持 Tick 数（≒0.25s @60
 AUTO_CC_STEP = 8             # Preset/Error/State スイープの刻み（0→127 を約16段）
 
 # --- ACK 注入（コマンド ACK のデバッグ設定）の巡回プリセット ---
-# 遅延（Tick）: 0=即時 / 10=タイムアウト(30 Tick)内の体感遅延 /
-# 35=タイムアウト超（遅延応答破棄の試験）/ None=無応答（純粋なタイムアウト→再送の試験）
-ACK_DELAY_PRESETS: tuple[Optional[int], ...] = (0, 10, 35, None)
+# 遅延（Tick）: 0=即時 / 160・320=タイムアウト(30 Tick)超の遅延応答破棄の試験（長短2段） /
+# None=無応答（純粋なタイムアウト→再送の試験）
+ACK_DELAY_PRESETS: tuple[Optional[int], ...] = (0, 160, 320, None)
 # 仕様 STATUS 予約帯(4–63)の代表値。受信側の「未知の値を NG として扱う」規約の試験に使う
 RESERVED_STATUS_PROBE = 63
 ACK_FORCED_STATUS_PRESETS: tuple[Optional[int], ...] = (
@@ -291,7 +291,7 @@ class ControllerSimulator:
 
     # --- ACK 注入（コマンド ACK のデバッグ設定・T/E キー） --------------------
     def _cycle_ack_delay(self) -> None:
-        """ACK 応答タイミングのプリセットを巡回する（即時→10→35 Tick→無応答→…）。"""
+        """ACK 応答タイミングのプリセットを巡回する（即時→160→320 Tick→無応答→…）。"""
         self._ack_delay_idx = (self._ack_delay_idx + 1) % len(ACK_DELAY_PRESETS)
         delay = ACK_DELAY_PRESETS[self._ack_delay_idx]
         self._messaging.set_ack_delay(delay)
