@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """MIDI Controller Simulator（コントローラ役・キーボード操作）。
 
-新 MIDI 仕様（docs/specs/midi-mapping.md）に対応。実機 MIDI コントローラの代わりに、
+新 MIDI 仕様（docs/vendor/spec/01-wire-protocol.md）に対応。実機 MIDI コントローラの代わりに、
 キーボードから スティック / スライダー / ボタン / State / Error / Preset を送信し、
-Unity が送るコマンド（Ping/Reset/SetMode/SetZero/SetPreset/SetValve）を受信して
+Unity が送るコマンド（Ping/Reset/SetMode/Calibrate/SetPreset/SetValve）を受信して
 ACK を返し、イベント（Ping）を送信して応答を待つ。
 
-設計: docs/superpowers/specs/2026-06-12-cc-remap-slider-and-12-buttons-design.md
-（基盤: 2026-06-10-cc-band-and-opcode-redesign-design.md）
+設計: docs/superpowers/specs/2026-06-14-spec-v0.1.2-calibrate-timeout-design.md
+（基盤: 2026-06-12-cc-remap-slider-and-12-buttons-design.md）
 """
 from __future__ import annotations
 

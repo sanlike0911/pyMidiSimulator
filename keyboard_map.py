@@ -83,7 +83,7 @@ def help_text() -> str:
         "  ACK強制   : E=巡回 通常→UNKNOWN_OP→INVALID_ARG→REJECTED→予約63（NG応答注入）\n"
         "  自動入力  : M（自動デバッグ入力 ON/OFF・全要素を巡回送信）\n"
         "  その他    : /=ヘルプ再表示  ESC=終了\n"
-        "  ※ コマンド(Ping/Reset/SetMode/SetZero/SetPreset/SetValve)は\n"
+        "  ※ コマンド(Ping/Reset/SetMode/Calibrate/SetPreset/SetValve)は\n"
         "     Unity から受信し自動 ACK します（T/E で ACK の遅延・無応答・強制エラーを\n"
         "     注入可能＝対向のタイムアウト/エラー処理試験用・自動入力モード中も有効）"
     )

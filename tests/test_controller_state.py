@@ -134,12 +134,19 @@ class TestCycleMode:
 
 
 class TestValidate:
-    def test_validate_ping_reset_zero_preset_ok(self):
+    def test_validate_ping_reset_calibrate_preset_ok(self):
         cs, _s, _r, _l = make()
         for opcode in (
-            cc_map.OP_PING, cc_map.OP_RESET, cc_map.OP_SET_ZERO, cc_map.OP_SET_PRESET
+            cc_map.OP_PING, cc_map.OP_RESET, cc_map.OP_CALIBRATE, cc_map.OP_SET_PRESET
         ):
             assert cs.validate_command(opcode, 0, 0) == cc_map.STATUS_OK
+
+    def test_validate_calibrate_accepts_full_arg1_range(self):
+        # 仕様 v0.1.2: Calibrate の ARG1（0=無制限 / 1–127=タイムアウト秒）は全域有効で
+        # INVALID_ARG を返さない。本シミュレータは即時完了扱いのため常に OK。
+        cs, _s, _r, _l = make()
+        for arg1 in (0, 1, 10, cc_map.MAX_7BIT):
+            assert cs.validate_command(cc_map.OP_CALIBRATE, arg1, 0) == cc_map.STATUS_OK
 
     def test_validate_set_mode_accepts_defined_values(self):
         for value in cc_map.MODE_VALUES:
@@ -231,11 +238,12 @@ class TestExecute:
         assert s.sent == []  # バルブ状態を通知する CC は仕様にない
         assert any("close" in log for log in logs)
 
-    def test_execute_set_zero_logs_only(self):
+    def test_execute_calibrate_logs_only(self):
+        # 本シミュレータは実センサが無く即時完了扱い。状態変更・CC 送信なし、ログのみ。
         cs, s, _r, logs = make()
-        cs.execute_command(cc_map.OP_SET_ZERO, 0, 0)
+        cs.execute_command(cc_map.OP_CALIBRATE, 10, 0)
         assert s.sent == []
-        assert any("SetZero" in log for log in logs)
+        assert any("Calibrate" in log for log in logs)
 
     def test_execute_ping_no_side_effect(self):
         cs, s, resets, _l = make()

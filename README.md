@@ -2,8 +2,8 @@
 
 キーボード操作で **MIDI コントローラ役（送信主体）** を演じ、Unity 側 `CkdGameController`（受信側）に対して新 MIDI 仕様の Control Change を送受信する Python アプリケーションです。実機 MIDI コントローラやゲームパッドが無くても、スティック / スライダー / ボタン / State / Mode / Error / Preset の送信、コマンド受信＋ACK、イベント送信＋応答待ちを検証できます。
 
-- 対象 MIDI 仕様: `docs/specs/midi-mapping.md`（Unity 受信側の視点で記述）
-- 設計書: `docs/superpowers/specs/2026-06-12-cc-remap-slider-and-12-buttons-design.md`（ACK 応答デバッグ注入: `docs/superpowers/specs/2026-06-13-ack-response-debug-injection-design.md`）
+- 対象 MIDI 仕様: `docs/vendor/spec/01-wire-protocol.md`（Unity 受信側の視点で記述する wire 仕様の正典・外部ミラー）
+- 設計書: `docs/superpowers/specs/2026-06-14-spec-v0.1.2-calibrate-timeout-design.md`（ACK 応答デバッグ注入: `docs/superpowers/specs/2026-06-13-ack-response-debug-injection-design.md`）
 
 > **送受信の向き:** 仕様書は Unity（受信側）の視点で「IN / OUT」を定義しています。本アプリはコントローラ役なので**送受信が反転**します（仕様の「IN」= 本アプリの送信、「OUT」= 本アプリの受信）。
 
@@ -48,8 +48,9 @@
 仕様書セクション5に準拠（seq=bit6、ACK、タイムアウト、応答待ちステートマシン）。
 
 - **コマンド受信**（Unity → 本アプリ）: `CMD_ARG1`=CC#85 / `CMD_ARG2`=CC#86 / `CMD_OP`=CC#87 を受信し、「検証 → `CMDRSP_STATUS`=CC#90 で ACK → 実行」の順で処理。
-  - 対応 opcode: Ping(0) / Reset(1) / SetMode(2) / SetZero(3) / SetPreset(4) / SetValve(5)
-  - SetPreset は変化時のみ内部 Preset を更新し CC#117 で新値を通知。SetMode は変化時 CC#115 を通知（一方向遷移）
+  - 対応 opcode: Ping(0) / Reset(1) / SetMode(2) / Calibrate(3) / SetPreset(4) / SetValve(5)
+  - SetPreset は変化時のみ内部 Preset を更新し CC#117 で新値を通知。SetMode は変化時 CC#115 を通知（一方向遷移）。Calibrate は実センサが無いため即時 OK で完了扱い（応答保留・TIMEOUT 送出はしない）
+  - STATUS: OK(0) / UNKNOWN_OP(1) / INVALID_ARG(2) / REJECTED(3) / TIMEOUT(4)
 - **イベント送信**（本アプリ → Unity）: 確定イベントは **Ping(0) のみ**。`EVT_OP`=CC#119 を送信し（ARG 未使用のため `EVT_ARG`=CC#118 は省略）、`EVTRSP_STATUS`=CC#89 で応答を受信。
 - **ACK 注入（デバッグ）**: コマンド ACK（CC#90）に遅延（10/35 Tick）・無応答・強制エラー status（UNKNOWN_OP/INVALID_ARG/REJECTED/予約63）を注入できる（`T`/`E` キー巡回）。Unity 側のタイムアウト→再送・遅延応答破棄・NG/未知 status 処理の試験用。遅延は「検証 → ACK → 実行」を一体で遅らせ、無応答・強制エラーでは実行もしない（応答と内部状態の整合を保つ）。設定は Reset でも解除されない。
 
@@ -112,7 +113,7 @@ pytest
 | `M` | 自動デバッグ入力モード ON/OFF（全要素を巡回送信。Mode は有効 3 値のみ） |
 | `/` | ヘルプ再表示 ／ `ESC` 終了 |
 
-> コマンド（Ping/Reset/SetMode/SetZero/SetPreset/SetValve）は Unity から受信し自動で ACK します（キー操作不要）。`T`/`E` で ACK の遅延・無応答・強制エラー status を注入できます（Unity 側のタイムアウト／エラー処理の試験用・自動デバッグ入力モード中も有効）。
+> コマンド（Ping/Reset/SetMode/Calibrate/SetPreset/SetValve）は Unity から受信し自動で ACK します（キー操作不要）。`T`/`E` で ACK の遅延・無応答・強制エラー status を注入できます（Unity 側のタイムアウト／エラー処理の試験用・自動デバッグ入力モード中も有効）。
 
 ## 必要な環境
 

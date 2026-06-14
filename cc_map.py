@@ -1,7 +1,7 @@
 """CC マッピング定数・正規化・seq コーデック（純粋関数）。
 
 MIDI / pygame に依存しない純粋ロジック。ユニットテストの中心。
-新 MIDI 仕様（docs/specs/midi-mapping.md）にコントローラ役（送信主体）の視点で対応する。
+新 MIDI 仕様（docs/vendor/spec/01-wire-protocol.md）にコントローラ役（送信主体）の視点で対応する。
 仕様は Unity 受信側の視点で書かれているため、本シミュレータでは送受信が反転する点に注意。
 """
 from __future__ import annotations
@@ -49,11 +49,13 @@ STATUS_OK = 0
 STATUS_UNKNOWN_OP = 1
 STATUS_INVALID_ARG = 2
 STATUS_REJECTED = 3
+STATUS_TIMEOUT = 4   # ロングランニングコマンドが時間内に未完了（例: Calibrate）
 STATUS_NAMES: dict[int, str] = {
     STATUS_OK: "OK",
     STATUS_UNKNOWN_OP: "UNKNOWN_OP",
     STATUS_INVALID_ARG: "INVALID_ARG",
     STATUS_REJECTED: "REJECTED",
+    STATUS_TIMEOUT: "TIMEOUT",
 }
 
 # --- opcode（コマンド/イベント共通番号空間・bit0–5） -----------------------
@@ -61,14 +63,14 @@ STATUS_NAMES: dict[int, str] = {
 OP_PING = 0        # G⇄C 双方向: 疎通確認
 OP_RESET = 1       # G→C: コントローラ再起動・初期化（ACK 送信後に実行）
 OP_SET_MODE = 2    # G→C: 動作モード切替（ACK 送信後に遷移・一方向）
-OP_SET_ZERO = 3    # G→C: センサ零点を現在値で設定
+OP_CALIBRATE = 3   # G→C: センサのキャリブレーション（仕様: ARG1=0:無制限/1–127:タイムアウト秒・完了まで応答保留。本Sim は実センサ無で即時完了扱い）
 OP_SET_PRESET = 4  # G→C: プリセット設定（arg1=preset / arg2 未使用）
 OP_SET_VALVE = 5   # G→C: バルブ開閉指示
 OPCODE_NAMES: dict[int, str] = {
     OP_PING: "Ping",
     OP_RESET: "Reset",
     OP_SET_MODE: "SetMode",
-    OP_SET_ZERO: "SetZero",
+    OP_CALIBRATE: "Calibrate",
     OP_SET_PRESET: "SetPreset",
     OP_SET_VALVE: "SetValve",
 }
