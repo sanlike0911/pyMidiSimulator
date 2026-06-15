@@ -79,7 +79,7 @@ def help_text() -> str:
         "  State     : V=+1  C=-1（CC114 0-127・変化時送信）\n"
         "  Mode      : B=巡回切替 0→110→127→0（CC115）\n"
         "  イベント  : G=Ping（送信→応答待ち）\n"
-        "  ACK遅延   : T=巡回 即時→10→35 Tick→無応答（コマンドACKタイミング注入）\n"
+        "  ACK遅延   : T=巡回 即時→160→320 Tick→無応答（コマンドACKタイミング注入）\n"
         "  ACK強制   : E=巡回 通常→UNKNOWN_OP→INVALID_ARG→REJECTED→予約63（NG応答注入）\n"
         "  自動入力  : M（自動デバッグ入力 ON/OFF・全要素を巡回送信）\n"
         "  その他    : /=ヘルプ再表示  ESC=終了\n"

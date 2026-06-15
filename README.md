@@ -108,7 +108,7 @@ pytest
 | `V`/`C` | State +1/−1（CC114・変化時のみ送信） |
 | `B` | Mode 巡回切替 0→110→127→0（CC115・デバッグ用） |
 | `G` | イベント送信 Ping（確定イベントは Ping のみ） |
-| `T` | ACK 応答タイミング巡回 即時→10→35 Tick→無応答（コマンド ACK のデバッグ注入） |
+| `T` | ACK 応答タイミング巡回 即時→160→320 Tick→無応答（コマンド ACK のデバッグ注入） |
 | `E` | ACK 強制 status 巡回 通常→UNKNOWN_OP(1)→INVALID_ARG(2)→REJECTED(3)→予約(63)（同上） |
 | `M` | 自動デバッグ入力モード ON/OFF（全要素を巡回送信。Mode は有効 3 値のみ） |
 | `/` | ヘルプ再表示 ／ `ESC` 終了 |
@@ -142,7 +142,7 @@ pytest
 - `TICK_INTERVAL`: メインループ周期（既定 1/60 秒）
 - `STICK_STEP_PER_TICK`: 押下中ランプの 1 Tick あたり 14bit 変化量（既定 550）
 - `RESPONSE_TIMEOUT_TICKS`: イベント応答タイムアウト（既定 30 Tick ≈ 0.5s）
-- `ACK_DELAY_PRESETS` / `ACK_FORCED_STATUS_PRESETS`: ACK 注入の巡回プリセット（既定 `(0, 10, 35, 無応答)` Tick / `(通常, 1, 2, 3, 63)`）
+- `ACK_DELAY_PRESETS` / `ACK_FORCED_STATUS_PRESETS`: ACK 注入の巡回プリセット（既定 `(0, 160, 320, 無応答)` Tick / `(通常, 1, 2, 3, 63)`）
 - `MIDI_CHANNEL`: 送受信チャンネル（既定 0 = ch1）
 - CC 番号: `cc_map.py` の定数
 
